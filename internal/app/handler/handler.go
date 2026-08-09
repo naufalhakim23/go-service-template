@@ -19,17 +19,17 @@ type HandlerOptions struct {
 // Handlers implements api.ServerInterface. One embedded field per resource.
 type Handlers struct {
 	ItemHandler
+	HealthHandler
 }
 
 // Breaks the build when spec and handlers drift.
 var _ api.ServerInterface = (*Handlers)(nil)
 
 func New(option HandlerOptions) *Handlers {
-	return &Handlers{ItemHandler: ItemHandler{HandlerOptions: option}}
-}
-
-func (h *Handlers) HealthCheck(c *echo.Context) error {
-	return c.JSON(http.StatusOK, api.HealthResponse{Status: "ok"})
+	return &Handlers{
+		ItemHandler:   ItemHandler{HandlerOptions: option},
+		HealthHandler: HealthHandler{HandlerOptions: option},
+	}
 }
 
 // respondError renders an AppError. Anything else is a bug: logged in full, collapsed to a 500.

@@ -1,7 +1,14 @@
-.PHONY: start test test-race build tidy clean db-up db-down
+.PHONY: start test test-race build tidy clean db-up db-down generate generate-check
 
 start:
 	go run .
+
+generate:
+	go tool oapi-codegen -config api/oapi-codegen.yaml api/openapi.yaml
+
+# CI target: fails when the committed generated code no longer matches the spec.
+generate-check: generate
+	git diff --exit-code -- internal/app/api/openapi.gen.go
 
 test:
 	go test ./...

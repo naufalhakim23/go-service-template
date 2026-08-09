@@ -5,7 +5,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/naufalhakim23/go-service-template/internal/app/payload"
+	"github.com/naufalhakim23/go-service-template/internal/app/api"
 	"github.com/naufalhakim23/go-service-template/internal/pkg"
 )
 
@@ -13,9 +13,8 @@ type ItemHandler struct {
 	HandlerOptions
 }
 
-// CreateItem handles POST /api/v1/items.
 func (h *ItemHandler) CreateItem(c *echo.Context) error {
-	req := new(payload.CreateItemRequest)
+	req := new(api.CreateItemRequest)
 	if err := c.Bind(req); err != nil {
 		return h.respondError(c, pkg.NewBadRequestError(pkg.MsgInvalidRequest, err))
 	}
@@ -29,42 +28,36 @@ func (h *ItemHandler) CreateItem(c *echo.Context) error {
 		return h.respondError(c, err)
 	}
 
-	return c.JSON(http.StatusCreated, payload.BaseResponse{
+	return c.JSON(http.StatusCreated, api.ItemResponse{
 		Status:  http.StatusCreated,
 		Message: pkg.MsgItemCreated,
-		Data:    payload.ItemFromModel(item),
+		Data:    api.ItemFromModel(item),
 	})
 }
 
-// GetItem handles GET /api/v1/items/:id.
-func (h *ItemHandler) GetItem(c *echo.Context) error {
-	item, err := h.Service.Item.GetItem(c.Request().Context(), c.Param("id"))
+func (h *ItemHandler) GetItem(c *echo.Context, id string) error {
+	item, err := h.Service.Item.GetItem(c.Request().Context(), id)
 	if err != nil {
 		return h.respondError(c, err)
 	}
 
-	return c.JSON(http.StatusOK, payload.BaseResponse{
+	return c.JSON(http.StatusOK, api.ItemResponse{
 		Status:  http.StatusOK,
 		Message: pkg.MsgItemFetched,
-		Data:    payload.ItemFromModel(item),
+		Data:    api.ItemFromModel(item),
 	})
 }
 
-// ListItems handles GET /api/v1/items?limit=&offset=.
-func (h *ItemHandler) ListItems(c *echo.Context) error {
-	query := new(payload.ListItemsQuery)
-	if err := c.Bind(query); err != nil {
-		return h.respondError(c, pkg.NewBadRequestError(pkg.MsgInvalidRequest, err))
-	}
-
-	items, err := h.Service.Item.ListItems(c.Request().Context(), *query)
+// Query params arrive already bound and type-checked by the generated wrapper.
+func (h *ItemHandler) ListItems(c *echo.Context, params api.ListItemsParams) error {
+	items, err := h.Service.Item.ListItems(c.Request().Context(), params)
 	if err != nil {
 		return h.respondError(c, err)
 	}
 
-	return c.JSON(http.StatusOK, payload.BaseResponse{
+	return c.JSON(http.StatusOK, api.ItemListResponse{
 		Status:  http.StatusOK,
 		Message: pkg.MsgItemListed,
-		Data:    payload.ItemsFromModel(items),
+		Data:    api.ItemsFromModel(items),
 	})
 }

@@ -67,6 +67,8 @@ func TestItemRoutes(t *testing.T) {
 		"get":              {http.MethodGet, "/api/v1/items/" + item.ID, "", stubItemService{item: item}, http.StatusOK, ""},
 		"get not found":    {http.MethodGet, "/api/v1/items/missing", "", stubItemService{err: pkg.NewNotFoundError(pkg.MsgItemNotFound, nil)}, http.StatusNotFound, pkg.CodeNotFound},
 		"list":             {http.MethodGet, "/api/v1/items?limit=1", "", stubItemService{item: item}, http.StatusOK, ""},
+		"list bad limit":   {http.MethodGet, "/api/v1/items?limit=abc", "", stubItemService{item: item}, http.StatusBadRequest, pkg.CodeBadRequest},
+		"unknown route":    {http.MethodGet, "/api/v1/nope", "", stubItemService{}, http.StatusNotFound, pkg.CodeNotFound},
 		"unexpected error": {http.MethodGet, "/api/v1/items/" + item.ID, "", stubItemService{err: io.ErrUnexpectedEOF}, http.StatusInternalServerError, pkg.CodeInternalError},
 		"health":           {http.MethodGet, "/healthz", "", stubItemService{}, http.StatusOK, ""},
 	}

@@ -9,5 +9,7 @@ import (
 
 // Router mounts the generated route table. Paths are declared in api/openapi.yaml, nowhere else.
 func Router(option handler.HandlerOptions, e *echo.Echo) {
-	api.RegisterHandlers(e, handler.New(option))
+	h := handler.New(option)
+	e.HTTPErrorHandler = h.ErrorHandler
+	api.RegisterHandlers(e, h)
 }

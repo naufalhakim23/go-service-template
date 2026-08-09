@@ -18,6 +18,8 @@ type HandlerOptions struct {
 
 // Handlers implements api.ServerInterface. One embedded field per resource.
 type Handlers struct {
+	HandlerOptions
+
 	ItemHandler
 	HealthHandler
 }
@@ -27,8 +29,41 @@ var _ api.ServerInterface = (*Handlers)(nil)
 
 func New(option HandlerOptions) *Handlers {
 	return &Handlers{
-		ItemHandler:   ItemHandler{HandlerOptions: option},
-		HealthHandler: HealthHandler{HandlerOptions: option},
+		HandlerOptions: option,
+		ItemHandler:    ItemHandler{HandlerOptions: option},
+		HealthHandler:  HealthHandler{HandlerOptions: option},
+	}
+}
+
+// ErrorHandler puts framework errors (unroutable path, unbindable query param) in the same envelope as handler errors.
+func (h *HandlerOptions) ErrorHandler(c *echo.Context, err error) {
+	if r, _ := echo.UnwrapResponse(c.Response()); r != nil && r.Committed {
+		return
+	}
+
+	// HTTPStatusCoder, not *echo.HTTPError: the 404 and 405 sentinels are an unexported type.
+	var statusErr echo.HTTPStatusCoder
+	if errors.As(err, &statusErr) && isClientError(statusErr.StatusCode()) {
+		code, message := clientErrorFor(statusErr.StatusCode())
+		// Echo's own message can carry parser internals, so it is dropped.
+		err = pkg.NewError(code, message, statusErr.StatusCode(), err)
+	}
+
+	_ = h.respondError(c, err)
+}
+
+func isClientError(status int) bool {
+	return status >= http.StatusBadRequest && status < http.StatusInternalServerError
+}
+
+func clientErrorFor(status int) (code, message string) {
+	switch status {
+	case http.StatusNotFound:
+		return pkg.CodeNotFound, pkg.MsgNotFound
+	case http.StatusConflict:
+		return pkg.CodeConflict, pkg.MsgConflict
+	default:
+		return pkg.CodeBadRequest, pkg.MsgInvalidRequest
 	}
 }
 

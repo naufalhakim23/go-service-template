@@ -1,7 +1,8 @@
 // Package api is the wire contract. openapi.gen.go is generated from api/openapi.yaml; do not edit it.
 package api
 
-//go:generate go tool oapi-codegen -config ../../../api/oapi-codegen.yaml ../../../api/openapi.yaml
+// Via make because the paths in api/oapi-codegen.yaml only resolve from the repo root.
+//go:generate make -C ../../.. generate
 
 import (
 	"fmt"

@@ -7,8 +7,13 @@ generate:
 	go tool oapi-codegen -config api/oapi-codegen.yaml api/openapi.yaml
 
 # CI target: fails when the committed generated code no longer matches the spec.
+# status, not diff, so staged and untracked drift is caught too.
 generate-check: generate
-	git diff --exit-code -- internal/app/api/openapi.gen.go
+	@test -z "$$(git status --porcelain -- internal/app/api/openapi.gen.go)" || { \
+		echo "internal/app/api/openapi.gen.go is out of date, run: make generate"; \
+		git --no-pager diff -- internal/app/api/openapi.gen.go; \
+		exit 1; \
+	}
 
 test:
 	go test ./...

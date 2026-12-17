@@ -12,6 +12,8 @@ const (
 const (
 	MsgValidationError = "The request failed validation."
 	MsgInvalidRequest  = "The request could not be understood."
+	MsgNotFound        = "The requested resource was not found."
+	MsgConflict        = "The request conflicts with the current state."
 	MsgInternalError   = "Something went wrong on our side."
 	MsgItemNotFound    = "Item not found."
 	MsgItemExists      = "An item with this name already exists."

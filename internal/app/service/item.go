@@ -6,15 +6,15 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/naufalhakim23/go-service-template/internal/app/payload"
+	"github.com/naufalhakim23/go-service-template/internal/app/api"
 	"github.com/naufalhakim23/go-service-template/internal/app/repository/model"
 )
 
 type (
 	IItemService interface {
-		CreateItem(ctx context.Context, req payload.CreateItemRequest) (model.Item, error)
+		CreateItem(ctx context.Context, req api.CreateItemRequest) (model.Item, error)
 		GetItem(ctx context.Context, id string) (model.Item, error)
-		ListItems(ctx context.Context, query payload.ListItemsQuery) ([]model.Item, error)
+		ListItems(ctx context.Context, params api.ListItemsParams) ([]model.Item, error)
 	}
 
 	ItemService struct {
@@ -26,11 +26,11 @@ func InitiateItemService(opt ServiceOption) IItemService {
 	return &ItemService{ServiceOption: opt}
 }
 
-func (s *ItemService) CreateItem(ctx context.Context, req payload.CreateItemRequest) (model.Item, error) {
+func (s *ItemService) CreateItem(ctx context.Context, req api.CreateItemRequest) (model.Item, error) {
 	item := model.Item{
 		ID:          uuid.NewString(),
 		Name:        strings.TrimSpace(req.Name),
-		Description: strings.TrimSpace(req.Description),
+		Description: strings.TrimSpace(req.DescriptionValue()),
 	}
 
 	created, err := s.Repository.Item.CreateItem(ctx, item)
@@ -47,7 +47,7 @@ func (s *ItemService) GetItem(ctx context.Context, id string) (model.Item, error
 	return s.Repository.Item.GetItemByID(ctx, id)
 }
 
-func (s *ItemService) ListItems(ctx context.Context, query payload.ListItemsQuery) ([]model.Item, error) {
-	query.Normalize()
-	return s.Repository.Item.ListItems(ctx, query.Limit, query.Offset)
+func (s *ItemService) ListItems(ctx context.Context, params api.ListItemsParams) ([]model.Item, error) {
+	limit, offset := params.Normalize()
+	return s.Repository.Item.ListItems(ctx, limit, offset)
 }

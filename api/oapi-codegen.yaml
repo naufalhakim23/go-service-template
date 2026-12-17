@@ -1,0 +1,6 @@
+# Paths are relative to the repo root, where `make generate` runs.
+package: api
+output: internal/app/api/openapi.gen.go
+generate:
+  models: true
+  echo5-server: true

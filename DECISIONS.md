@@ -26,6 +26,16 @@ Queries are SQL. `sqlx` supplies struct scanning and named parameters and nothin
 
 **Tradeoff**: two instances starting at once contend, though golang-migrate's lock makes that safe rather than corrupting. If the service ever scales to many replicas with heavy migrations, move this to a release job.
 
+## The OpenAPI spec is the source of truth
+
+`api/openapi.yaml` is written first. `oapi-codegen` (`echo5-server` + `models`) turns it into `internal/app/api/openapi.gen.go`: wire types, `ServerInterface`, and the route table. `handler.Handlers` is asserted against that interface, so adding an operation to the spec without implementing it fails the build, and a handler whose parameters drift from the spec fails the build too. Routes exist in exactly one place.
+
+The plain server is generated rather than the strict one. Strict mode would also enforce response types, but it takes ownership of serialization, which fights the shared `status`/`message`/`data` envelope and the single `respondError` path. Route and parameter enforcement is where most of the drift actually happens.
+
+**Tradeoff**: request bodies are only validated by hand in `internal/app/api/api.go`. `maxLength` and `minimum` in the spec are documentation; nothing rejects a violating request until `Validate()` runs. Add `oapi-codegen/echo-middleware` for spec-driven request validation when a service needs it, at the cost of a second parse of every body.
+
+`go tool` pins the generator in `go.mod`, so `make generate` produces the same output on every machine with no separately installed binary. `make generate-check` fails when the committed file has drifted.
+
 ## One AppError shape
 
 Every layer returns `*pkg.AppError` carrying a machine-readable code, a caller-facing message, and the HTTP status. The handler maps it once. Anything that is not an `AppError` is by definition a bug: it is logged with the driver detail and collapses to a generic 500, so internal errors never leak.
@@ -36,4 +46,4 @@ Every layer returns `*pkg.AppError` carrying a machine-readable code, a caller-f
 
 ## Not included
 
-Deliberately absent until a project actually needs them: auth, rate limiting, i18n, request-ID middleware, OpenAPI generation, metrics. Each one is a real decision that depends on the deployment, and a template that guesses wrong costs more than one that stays quiet.
+Deliberately absent until a project actually needs them: auth, rate limiting, i18n, request-ID middleware, spec-driven request validation middleware, an embedded spec served at runtime, generated clients, metrics. Each one is a real decision that depends on the deployment, and a template that guesses wrong costs more than one that stays quiet.

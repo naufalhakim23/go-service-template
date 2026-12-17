@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/naufalhakim23/go-service-template/config"
-	"github.com/naufalhakim23/go-service-template/internal/app/payload"
+	"github.com/naufalhakim23/go-service-template/internal/app/api"
 	"github.com/naufalhakim23/go-service-template/internal/app/repository/model"
 	"github.com/naufalhakim23/go-service-template/internal/app/server"
 	"github.com/naufalhakim23/go-service-template/internal/app/service"
@@ -25,7 +25,7 @@ type stubItemService struct {
 	err  error
 }
 
-func (s stubItemService) CreateItem(context.Context, payload.CreateItemRequest) (model.Item, error) {
+func (s stubItemService) CreateItem(context.Context, api.CreateItemRequest) (model.Item, error) {
 	return s.item, s.err
 }
 
@@ -33,7 +33,7 @@ func (s stubItemService) GetItem(context.Context, string) (model.Item, error) {
 	return s.item, s.err
 }
 
-func (s stubItemService) ListItems(context.Context, payload.ListItemsQuery) ([]model.Item, error) {
+func (s stubItemService) ListItems(context.Context, api.ListItemsParams) ([]model.Item, error) {
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -67,6 +67,8 @@ func TestItemRoutes(t *testing.T) {
 		"get":              {http.MethodGet, "/api/v1/items/" + item.ID, "", stubItemService{item: item}, http.StatusOK, ""},
 		"get not found":    {http.MethodGet, "/api/v1/items/missing", "", stubItemService{err: pkg.NewNotFoundError(pkg.MsgItemNotFound, nil)}, http.StatusNotFound, pkg.CodeNotFound},
 		"list":             {http.MethodGet, "/api/v1/items?limit=1", "", stubItemService{item: item}, http.StatusOK, ""},
+		"list bad limit":   {http.MethodGet, "/api/v1/items?limit=abc", "", stubItemService{item: item}, http.StatusBadRequest, pkg.CodeBadRequest},
+		"unknown route":    {http.MethodGet, "/api/v1/nope", "", stubItemService{}, http.StatusNotFound, pkg.CodeNotFound},
 		"unexpected error": {http.MethodGet, "/api/v1/items/" + item.ID, "", stubItemService{err: io.ErrUnexpectedEOF}, http.StatusInternalServerError, pkg.CodeInternalError},
 		"health":           {http.MethodGet, "/healthz", "", stubItemService{}, http.StatusOK, ""},
 	}
@@ -88,7 +90,7 @@ func TestItemRoutes(t *testing.T) {
 			}
 
 			var resp struct {
-				Error payload.ErrorDetail `json:"error"`
+				Error api.ErrorDetail `json:"error"`
 			}
 			if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 				t.Fatalf("decode response: %v", err)
